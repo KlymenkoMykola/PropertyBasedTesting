@@ -4,24 +4,39 @@ using Online_Course_Enrollment_System_Properties.Domain;
 
 namespace Online_Course_Enrollment_System_Properties.Tests.Arbitraries
 {
-    // Зразки з проєкту лекції: FuelTankGen (залежні значення), VehicleGen (генератор з генератора).
-    public static class CourseArbitraries
-    {
-        // Student: Id — непорожній рядок, напр. Gen.Choose(1, 20).Select(n => $"S{n}").
-        // Невеликий діапазон робить збіги Id частими — це корисно для правила
-        // «один студент не записується двічі».
-        public static Arbitrary<Student> Student()
-        {
-            throw new NotImplementedException();
-        }
+   // Зразки з проєкту лекції: FuelTankGen (залежні значення), VehicleGen (генератор з генератора).
+   public static class CourseArbitraries
+   {
+      // Student: Id — непорожній рядок, напр. Gen.Choose(1, 20).Select(n => $"S{n}").
+      // Невеликий діапазон робить збіги Id частими — це корисно для правила
+      // «один студент не записується двічі».
+      public static Arbitrary<Student> Student()
+      {
+         var gen = Gen.Choose(1, 20)
+                      .Select(n => new Student($"S{n}"));
 
-        // Course: Id — непорожній рядок, Capacity >= 1. Включіть граничний випадок Capacity = 1.
-        public static Arbitrary<Course> Course()
-        {
-            throw new NotImplementedException();
-        }
+         return gen.ToArbitrary();
+      }
 
-        // Масив студентів (Student[]) окремо писати не потрібно:
-        // FsCheck сам побудує його з генератора Student(), як Vehicle[] у тестах автопарку (FleetPropertyTests).
-    }
+      // Course: Id — непорожній рядок, Capacity >= 1. Включіть граничний випадок Capacity = 1.
+      public static Arbitrary<Course> Course()
+      {
+         var idGen = Gen.Choose(1, 10)
+                           .Select(n => $"C{n}");
+
+         var capacityGen = Gen.Frequency(
+             (1, Gen.Constant(1)),
+             (3, Gen.Choose(2, 20))
+         );
+
+         var courseGen = from id in idGen
+                         from capacity in capacityGen
+                         select new Course(id, capacity);
+
+         return courseGen.ToArbitrary();
+      }
+
+      // Масив студентів (Student[]) окремо писати не потрібно:
+      // FsCheck сам побудує його з генератора Student(), як Vehicle[] у тестах автопарку (FleetPropertyTests).
+   }
 }
